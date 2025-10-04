@@ -1,195 +1,294 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OTDR UI</title>
-    <link rel="stylesheet" href="/expert/expert.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
-   
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTDR UI</title>
+  <link rel="stylesheet" href="/expert/expert.css" />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.4.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1"></script>
+
 </head>
 <body>
     <div class="container">
-        <div class="graph-area">
-            
-            <p id="autoTestText">Auto Test <span id="wavelength">1550</span>nm <span id="distance">500</span>m <span id="pulse">30</span>ns</p>
-
-            <div class="graph-container">
-                <canvas id="otdrGraph"></canvas>
-            </div>
+    <!-- Main Content -->
+    <div class="main-content">
+      <div class="graph-area">
+        <p id="autoTestText">
+          Auto Test <span id="wavelength">1550</span>nm 
+          <span id="distance">500</span>m 
+          <span id="pulse">30</span>ns 
+          <span id="time">15</span>s
+        </p>
+        <div class="graph-container">
+          <canvas id="otdrGraph"></canvas>
         </div>
-        <div class="side-menu">
-            <button class="menu-btn">Settings</button>
-            <button class="menu-btn">Cursor A</button>
-            <button class="menu-btn">Zoom</button>
-            <button class="menu-btn">Files</button>
-            <button class="menu-btn">Save</button>
-            <button class="menu-btn">Exit</button>
-        </div>
-        <div class="controls">
-            <div class="buttons">
-                <i class='bx bxs-left-arrow arrow-btn' data-target="wavelength" data-direction="-1"></i>
-<button><span id="wavelength">1550</span>nm</button>
-<i class='bx bxs-right-arrow arrow-btn' data-target="wavelength" data-direction="1"></i>
+      </div>
 
-<i class='bx bxs-left-arrow arrow-btn' data-target="distance" data-direction="-1"></i>
-<button><span id="distance">500</span>m</button>
-<i class='bx bxs-right-arrow arrow-btn' data-target="distance" data-direction="1"></i>
-
-<i class='bx bxs-left-arrow arrow-btn' data-target="pulse" data-direction="-1"></i>
-<button><span id="pulse">30</span>ns</button>
-<i class='bx bxs-right-arrow arrow-btn' data-target="pulse" data-direction="1"></i>
-
-<i class='bx bxs-left-arrow arrow-btn' data-target="time" data-direction="-1"></i>
-<button><span id="time">15</span>s</button>
-<i class='bx bxs-right-arrow arrow-btn' data-target="time" data-direction="1"></i>
-
-            </div>
-            
-            <div class="test-buttons">
-                <button class="real-test">Real Test</button>
-                <button class="avg-test">Avg. Test</button>
-                <button class="auto-test">Auto Test</button>
-            </div>
-        </div>
-        <div class="bottom-nav">
-            <button><i class='bx bx-line-chart'></i></i>Curve</button>
-            <button><i class='bx bx-list-ul'></i>List</button>
-            <button><i class='bx bx-calendar-event'></i>EventMap</button>
-            <button><i class='bx bx-save'></i>FastSave</button>
-            <button><i class='bx bx-cog'></i>Settings</button>
-        </div>
+      <div class="side-menu">
+        <button class="menu-btn">Settings</button>
+        <button class="menu-btn" id="toggleCursorBtn">Cursor</button>
+        <button class="menu-btn" id="zoomBtn">Zoom</button>
+        <button class="menu-btn">Files</button>
+        <button class="menu-btn">Save</button>
+        <button class="menu-btn">Exit</button>
+      </div>
     </div>
 
+    <!-- Event Table -->
+    <div class="event-table">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Type</th>
+            <th>Distance km</th>
+            <th>Section km</th>
+            <th>Loss dB</th>
+            <th>Total-L dB</th>
+            <th>Avg.L dB/km</th>
+            <th>Return dB</th>
+          </tr>
+        </thead>
+        <tbody id="eventTableBody">
+          <tr>
+            <td>1</td>
+            <td>Event</td>
+            <td>0.128</td>
+            <td>0.128</td>
+            <td>0.00</td>
+            <td>0.00</td>
+            <td>0.00</td>
+            <td>-</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Event</td>
+            <td>0.256</td>
+            <td>0.128</td>
+            <td>0.00</td>
+            <td>0.00</td>
+            <td>0.00</td>
+            <td>-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
-        import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+    <!-- Controls -->
+    <div class="controls">
+      <div class="buttons">
+        <i class='bx bxs-left-arrow arrow-btn' data-target="wavelength" data-direction="-1"></i>
+        <button><span id="wavelength">1550</span>nm</button>
+        <i class='bx bxs-right-arrow arrow-btn' data-target="wavelength" data-direction="1"></i>
 
-        // 🔥 1️⃣ Firebase Configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyBLric_hMRLUDD7TxdIcPtmavCLnmQmfsE",
-            authDomain: "thejo-otdr.firebaseapp.com",
-            databaseURL: "https://thejo-otdr-default-rtdb.firebaseio.com",  // ✅ Added Database URL
-            projectId: "thejo-otdr",
-            storageBucket: "thejo-otdr.firebasestorage.app",
-            messagingSenderId: "255389594468",
-            appId: "1:255389594468:web:e1929f090a828af0504071"
-        };
+        <i class='bx bxs-left-arrow arrow-btn' data-target="distance" data-direction="-1"></i>
+        <button><span id="distance">500</span>m</button>
+        <i class='bx bxs-right-arrow arrow-btn' data-target="distance" data-direction="1"></i>
 
-        const app = initializeApp(firebaseConfig);
-        const database = getDatabase(app);
-        
+        <i class='bx bxs-left-arrow arrow-btn' data-target="pulse" data-direction="-1"></i>
+        <button><span id="pulse">30</span>ns</button>
+        <i class='bx bxs-right-arrow arrow-btn' data-target="pulse" data-direction="1"></i>
 
-        const values = {
-    wavelength: [1310, 1550],
-    distance: [500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 100000], // in meters
-    pulse: [3, 5, 10, 20, 30, 50, 80, 160],
-    time: [5, 15, 30, 60, 120, 180]
-};
+        <i class='bx bxs-left-arrow arrow-btn' data-target="time" data-direction="-1"></i>
+        <button><span id="time">15</span>s</button>
+        <i class='bx bxs-right-arrow arrow-btn' data-target="time" data-direction="1"></i>
+      </div>
 
-function updateValue(id, direction) {
-    let element = document.getElementById(id);
-    let currentValue = parseFloat(element.innerText);  // ✅ Use parseFloat for safety
-    let options = values[id];
+      <div class="test-buttons">
+        <button class="real-test">Real Test</button>
+        <button class="avg-test">Avg. Test</button>
+        <button class="auto-test">Auto Test</button>
+      </div>
+    </div>
 
-    let currentIndex = options.indexOf(currentValue);
-    if (currentIndex === -1) return;
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <button><i class='bx bx-line-chart'></i>Curve</button>
+      <button><i class='bx bx-list-ul'></i>List</button>
+      <button><i class='bx bx-calendar-event'></i>EventMap</button>
+      <button><i class='bx bx-save'></i>FastSave</button>
+      <button><i class='bx bx-cog'></i>Settings</button>
+    </div>
+  </div>
 
-    let newIndex = currentIndex + (direction > 0 ? 1 : -1);
+  <script>
+    const values = {
+      wavelength: [1310, 1550],
+      distance: [500, 1000, 2000, 4000],
+      pulse: [3, 5, 10, 20, 30],
+      time: [5, 15, 30, 60]
+    };
 
-    if (newIndex >= 0 && newIndex < options.length) {
-        element.innerText = options[newIndex];  // ✅ Correctly updates the UI
-        updateAutoTestText();
-    }
-}
+    let cursorMode = 'A';
+    let chart;
+    let aX = 1.0, bX = 2.0;
+    let zoomEnabled = false;
 
-function updateAutoTestText() {
-    let wavelength = document.getElementById("wavelength").innerText;
-    let distance = document.getElementById("distance").innerText;
-    let pulse = document.getElementById("pulse").innerText;
-    let time = document.getElementById("time").innerText;
-
-    document.getElementById("autoTestText").innerText =
-        `Auto Test ${wavelength}nm ${distance}m ${pulse}ns ${time}s`;
-}
-
-// ✅ Use dataset attributes instead of onclick parsing
-document.querySelectorAll(".arrow-btn").forEach(button => {
-    button.addEventListener("click", function () {
-        let targetId = this.dataset.target; // Use data-target instead of parsing onclick
-        let direction = this.dataset.direction === "1" ? 1 : -1;
-        updateValue(targetId, direction);
+    document.getElementById("toggleCursorBtn").addEventListener("click", () => {
+      cursorMode = cursorMode === 'A' ? 'B' : 'A';
+      document.getElementById("toggleCursorBtn").innerText = `Cursor ${cursorMode}`;
     });
-});
 
+    document.getElementById("zoomBtn").addEventListener("click", () => {
+      zoomEnabled = !zoomEnabled;
+      chart.options.plugins.zoom.zoom.wheel.enabled = zoomEnabled;
+      chart.options.plugins.zoom.zoom.drag.enabled = zoomEnabled;
+      chart.options.plugins.zoom.pan.enabled = zoomEnabled;
+      chart.update();
+      document.getElementById("zoomBtn").innerText = zoomEnabled ? "Zoom ON" : "Zoom OFF";
+    });
 
-        // 🎯 2️⃣ Fetch Data from Firebase
-        async function fetchGraphData() {
-            try {
-                const snapshot = await get(ref(database, 'otdr_data'));
-                const data = snapshot.val();
+    document.querySelector(".menu-btn:nth-child(5)").addEventListener("click", () => {
+      alert("Saved");
+    });
 
-                if (!data) {
-                    console.error("No data found!");
-                    return;
-                }
+    function updateValue(id, direction) {
+      const element = document.getElementById(id);
+      const currentValue = parseFloat(element.innerText);
+      const options = values[id];
+      const currentIndex = options.indexOf(currentValue);
+      const newIndex = currentIndex + (direction > 0 ? 1 : -1);
+      if (newIndex >= 0 && newIndex < options.length) {
+        element.innerText = options[newIndex];
+        updateAutoTestText();
+      }
+    }
 
-                let graphData = [];
+    function updateAutoTestText() {
+      const wavelength = document.getElementById("wavelength").innerText;
+      const distance = document.getElementById("distance").innerText;
+      const pulse = document.getElementById("pulse").innerText;
+      const time = document.getElementById("time").innerText;
+      document.getElementById("autoTestText").innerText =
+        `Auto Test ${wavelength}nm ${distance}m ${pulse}ns ${time}s`;
+    }
 
-                for (let key in data) {
-                    graphData.push({
-                        x: data[key].distance_km,
-                        y: data[key].signal_loss_db
-                    });
-                }
+    document.querySelectorAll(".arrow-btn").forEach(button => {
+      button.addEventListener("click", function () {
+        const targetId = this.dataset.target;
+        const direction = this.dataset.direction === "1" ? 1 : -1;
+        updateValue(targetId, direction);
+      });
+    });
 
-                console.log("Fetched Data:", graphData); // 🔍 Debugging Log
-
-                plotGraph(graphData);
-            } catch (error) {
-                console.error("Error fetching data:", error);
-            }
-        }
-
-        // 📊 3️⃣ Plot Graph using Chart.js
-        function plotGraph(graphData) {
-            const ctx = document.getElementById('otdrGraph').getContext('2d');
-
-            new Chart(ctx, {
-                type: 'line', // ✅ Changed from scatter to line for better visibility
-                data: {
-                    labels: graphData.map(point => point.x), // X-axis values (Distance)
-                    datasets: [{
-                        label: 'Signal Loss (dB)',
-                        data: graphData.map(point => point.y), // Y-axis values (Signal Loss)
-                        borderColor: 'white',
-                        backgroundColor: 'rgba(255, 0, 0, 0.2)',
-                        borderWidth: 2,
-                        pointRadius: 3,
-                        fill: true
-                    }]
+    function plotGraph(data) {
+      const ctx = document.getElementById("otdrGraph").getContext("2d");
+      chart = new Chart(ctx, {
+        type: "scatter",
+        data: {
+          datasets: [{
+            label: "Signal Points",
+            data,
+            showLine: false,
+            backgroundColor: "#fff",
+            borderColor: "#000",
+            borderWidth: 1,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (e) => {
+            const xValue = chart.scales.x.getValueForPixel(e.x);
+            if (cursorMode === 'A') aX = xValue;
+            else bX = xValue;
+            updateAnnotations();
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.parsed.x.toFixed(2)}m / ${ctx.parsed.y.toFixed(2)}dB`
+              }
+            },
+            annotation: {
+              annotations: {
+                markerA: {
+                  type: 'line',
+                  xMin: aX, xMax: aX,
+                  borderColor: '#00ffff',
+                  borderWidth: 2,
+                  label: {
+                    content: [`A`, `${aX.toFixed(3)}m`],
+                    enabled: true,
+                    backgroundColor: '#333',
+                    position: 'start',
+                    yAdjust: -40
+                  }
                 },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: true },
-                        tooltip: { enabled: true }
-                    },
-                    scales: {
-                        x: { title: { display: true, text: 'Distance (km)' } },
-                        y: { title: { display: true, text: 'Signal Loss (dB)' } }
-                    }
+                markerB: {
+                  type: 'line',
+                  xMin: bX, xMax: bX,
+                  borderColor: '#00ffff',
+                  borderWidth: 2,
+                  label: {
+                    content: [`B`, `${bX.toFixed(3)}m`],
+                    enabled: true,
+                    backgroundColor: '#333',
+                    position: 'start',
+                    yAdjust: -40
+                  }
                 }
-            });
-        }
+              }
+            }
+          },
+          zoom: {
+            pan: { enabled: false, mode: 'xy' },
+            zoom: {
+              wheel: { enabled: false },
+              drag: { enabled: false },
+              pinch: { enabled: true },
+              mode: 'xy'
+            }
+          },
+          scales: {
+            x: {
+              type: "linear",
+              title: { display: true, text: "Distance (km)", color: "#fff" },
+              ticks: { color: "#fff" },
+              grid: { color: "#444" }
+            },
+            y: {
+              title: { display: true, text: "Signal Loss (dB)", color: "#fff" },
+              ticks: { color: "#fff" },
+              grid: { color: "#444" }
+            }
+          }
+        },
+        plugins: [Chart.registry.getPlugin('annotation')]
+      });
+    }
 
-        // 🚀 4️⃣ Fetch Data and Plot Graph on Load
-        window.onload = fetchGraphData;
-        
-    </script>
+    function updateAnnotations() {
+      chart.options.plugins.annotation.annotations.markerA.xMin = aX;
+      chart.options.plugins.annotation.annotations.markerA.xMax = aX;
+      chart.options.plugins.annotation.annotations.markerA.label.content = [`A`, `${aX.toFixed(3)}m`];
+
+      chart.options.plugins.annotation.annotations.markerB.xMin = bX;
+      chart.options.plugins.annotation.annotations.markerB.xMax = bX;
+      chart.options.plugins.annotation.annotations.markerB.label.content = [`B`, `${bX.toFixed(3)}m`];
+
+      chart.update();
+    }
+
+    window.onload = function () {
+      document.getElementById("zoomBtn").innerText = "Zoom OFF";
+      const graphData = [
+        { x: 0, y: 0 },
+        { x: 1, y: 2.5 },
+        { x: 2, y: 4.0 },
+        { x: 3, y: 5.2 },
+        { x: 4, y: 6.1 }
+      ];
+      plotGraph(graphData);
+    };
+  </script>
 </body>
 </html>

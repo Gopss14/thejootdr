@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto OTDR</title>
+    <link rel="icon" href="https://media.licdn.com/dms/image/v2/C510BAQE0Bl7hf7aScw/company-logo_200_200/company-logo_200_200/0/1630600313094?e=2147483647&v=beta&t=FZ8EuFLC6bjx0ri55MlDLMQKr-rrqm0hhXqXo1mHjt0" type="image/x-icon" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+</head>
+<body>
+    
+    <h1 class="page-title">Auto OTDR</h1>
+
+    <div class="container">
+        <div class="graph-area">
+            <div class="auto-test-header" id="autoTestHeader">Auto Test 1550nm 500m 3ns</div>
+            
+            <div class="graph-section">
+                <canvas id="graphCanvas"></canvas>
+            </div>
+            <div class="graph-header">
+                <div class="arrow-group">
+                    <div class="arrow-control">
+                    <button class="arrow-btn" id="prev-wavelength" onclick="changeWavelength(-1)">&#9664;</button>
+                    <span class="test-param" id="wavelength">1550nm</span>
+                    <button class="arrow-btn" id="next-wavelength" onclick="changeWavelength(1)">&#9654;</button>
+                    <button class="arrow-btn" id="prev-distance" onclick="changeDistance(-1)">&#9664;</button>
+                    <span class="test-param" id="distance">500m</span>
+                    <button class="arrow-btn" id="next-distance" onclick="changeDistance(1)">&#9654;</button>
+                    </div>
+                </div>
+                <div id="progress-container" class="hidden">
+                    <img id="danger-icon" src="danger.png" alt="Danger" class="danger-icon">
+    
+                    <p id="progress-text">Initializing... 5s</p>
+                    <div class="progress-bar">
+                        <div id="progress-fill"></div>
+                    </div>
+                </div>
+
+                
+                <div class="button-group">
+                    <button class="header-btn">Auto Test</button>
+                    
+                </div>
+                <button onclick="zoomInX()">Zoom In X</button>
+                <button onclick="zoomOutX()">Zoom Out X</button>
+                <button onclick="zoomInY()">Zoom In Y</button>
+                <button onclick="zoomOutY()">Zoom Out Y</button>
+            </div>
+        </div>
+
+        <div class="right-sidebar">
+            <button class="sidebar-button" onclick="window.location.href='auto-otdr.html'">Test</button>
+            <button onclick="testSettings()" class="sidebar-button">Settings</button>
+            <button onclick="Zoom()" class="sidebar-button" >Zoom</button>
+            <button class="sidebar-button" onclick="window.location.href='filemanage.html'">Files</button>
+            <button class="sidebar-button" onclick="saveData()">Save</button>
+            <button class="sidebar-button" onclick="window.location.href='home.html'">Exit</button>
+        </div>
+    </div>
+
+    <!-- Bottom Buttons Section -->
+    <div class="bottom-buttons">
+        <button class="bottom-btn"><i class="fas fa-chart-line"></i> Curve</button>
+        <button class="bottom-btn"><i class="fas fa-list"></i> List</button>
+        <button class="bottom-btn" onclick="window.location.href='Event-map-3.html'"><i class="fas fa-map"></i> Event Map</button>
+        <button class="bottom-btn"><i class="fas fa-save"></i> Fast Save</button>
+        <button class="bottom-btn settings-btn" ><i class="fas fa-cog"></i> Settings</button>
+    </div>
+    <!-- Invalid Data Popup -->
+    <div id="invalid-popup" class="popup-overlay" style="display: none;">
+    <div class="popup-box">
+        <h2 class="popup-title">Tips</h2>
+        <p class="popup-message">Invalid data, please retest!</p>
+        <div class="popup-buttons">
+        <button onclick="closeInvalidPopup()">OK</button>
+        <button onclick="closeInvalidPopup()">Exit</button>
+        </div>
+    </div>
+    </div>
+
+    
+    <script src="script.js"></script>
+    <script>
+    
+    function saveData() {
+  // Replace this with your actual condition
+  const isDataValid = false; // just an example; use real logic
+
+  if (!isDataValid) {
+    document.getElementById("invalid-popup").style.display = "flex";
+  } else {
+    // Proceed to save
+    alert("Data saved successfully!");
+  }
+}
+
+function closeInvalidPopup() {
+  document.getElementById("invalid-popup").style.display = "none";
+}
+
+    
+      function testSettings() {
+        window.location.href = "setindex.html";
+      }
+      
+      function passCriterion() {
+        window.location.href = "passindex.html";
+      }
+    
+      function analysisThreshold() {
+        window.location.href = "thresh.html";
+      }
+      
+        
+      function exitSystem() {
+        window.location.href = 'home.html';
+
+      }
+            
+        // let zoomLevel = 1;
+        // let isDragging = false;
+        // let startX = 0;
+        // let startY = 0;
+        // let offsetX = 0;
+        // let offsetY = 0;
+
+        // function Zoom() {
+        //     zoomLevel += 0.2;
+        //     if (zoomLevel > 3) zoomLevel = 1;
+
+        //     const canvas = document.querySelector("canvas");
+        //     canvas.style.transform = `scale(${zoomLevel}) translate(${offsetX}px, ${offsetY}px)`;
+        //     canvas.style.transformOrigin = "top left";
+        // }
+
+        // Add drag functionality
+        window.onload = function () {
+            const canvas = document.querySelector("canvas");
+
+            canvas.addEventListener("mousedown", function (e) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                canvas.style.cursor = "grabbing";
+            });
+
+            canvas.addEventListener("mousemove", function (e) {
+                if (!isDragging) return;
+
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                offsetX += dx / zoomLevel;
+                offsetY += dy / zoomLevel;
+
+                canvas.style.transform = `scale(${zoomLevel}) translate(${offsetX}px, ${offsetY}px)`;
+                startX = e.clientX;
+                startY = e.clientY;
+            });
+
+            canvas.addEventListener("mouseup", function () {
+                isDragging = false;
+                canvas.style.cursor = "default";
+            });
+
+            canvas.addEventListener("mouseleave", function () {
+                isDragging = false;
+                canvas.style.cursor = "default";
+            });
+        };
+
+     
+</script>
+</body>
+</html>

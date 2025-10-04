@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard UI</title>
+  <link rel="icon" href="https://media.licdn.com/dms/image/v2/C510BAQE0Bl7hf7aScw/company-logo_200_200/company-logo_200_200/0/1630600313094?e=2147483647&v=beta&t=FZ8EuFLC6bjx0ri55MlDLMQKr-rrqm0hhXqXo1mHjt0" type="image/x-icon" />
+
+  <script type="module">
+    async function fetchAndUpdateUI() {
+      try {
+        const response = await fetch("http://localhost:3000/api/otdr_data");
+        const { summary } = await response.json();
+
+        if (!summary || Object.keys(summary).length === 0) {
+          document.getElementById("loss").innerText = "----";
+          document.getElementById("avgLoss").innerText = "----";
+          document.getElementById("totalLoss").innerText = "----";
+          return;
+        }
+
+        // ✅ Update event loss values
+        document.getElementById("loss").innerText = summary.loss + " dB";
+        document.getElementById("avgLoss").innerText = summary.avgLoss + " dB";
+        document.getElementById("totalLoss").innerText = summary.totalLoss + " dB";
+
+        // ✅ Update summary
+        document.getElementById("totalLength").innerText = summary.totalLength;
+        document.getElementById("totalL").innerText = summary.totalL;
+        document.getElementById("avgL").innerText = summary.avgL + " dB";
+        document.getElementById("totalEvents").innerText = `Pass: ${summary.pass}  Fail: ${summary.fail}`;
+
+        // ✅ Progress bar
+        updateProgressBarWithLength(summary.totalLength);
+
+        // ✅ Test condition: fail if totalLoss > 20 dB
+        const progressBarFill = document.querySelector(".progress-bar-fill");
+        const testConditionText = document.querySelector(".test-condition");
+
+        if (parseFloat(summary.totalLoss) > 20) {
+          progressBarFill.style.background = "#ff0000";
+          testConditionText.style.color = "#ff0000";
+          testConditionText.textContent = "Test Condition: FAIL";
+        } else {
+          progressBarFill.style.background = "#0a0";
+          testConditionText.style.color = "#0a0";
+          testConditionText.textContent = "Test Condition: PASS";
+        }
+      } catch (err) {
+        console.error("Error fetching data:", err);
+      }
+    }
+
+    function updateProgressBarWithLength(lengthStr) {
+      const progressBarFill = document.querySelector(".progress-bar-fill");
+      const progressValue = document.getElementById("progressValue");
+
+      const kmValue = parseFloat(lengthStr.replace(/[^\d.]/g, ""));
+      if (isNaN(kmValue)) return;
+
+      const progressPercentage = Math.min((kmValue / 1) * 100, 100);
+      progressBarFill.style.width = `${progressPercentage}%`;
+      progressValue.textContent = `${kmValue.toFixed(2)} km`;
+    }
+
+    // Auto-refresh every 5 seconds
+    window.onload = () => {
+      fetchAndUpdateUI();
+      setInterval(fetchAndUpdateUI, 5000);
+    };
+  </script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #0f1016;
+      color: white;
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+    .container {
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .top-bar {
+      display: grid;
+      grid-template-rows: auto auto;
+      grid-template-columns: repeat(4, 1fr);
+      width: 100%;
+      border: 2px solid black;
+      color: white;
+      text-align: center;
+      font-size: 16px;
+      font-weight: bold;
+      background-color: #222;
+    }
+    .top-bar div {
+      padding: 10px;
+      border: 1px solid #555;
+      background-color: #13141a;
+    }
+    .bottom-row {
+      background-color: #4a3b35;
+      color: white;
+      font-size: 14px;
+      font-weight: normal;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 20px;
+      background: #444;
+      border-radius: 10px;
+      margin-top: 5px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #0a0;
+      width: 0%;
+      transition: width 1s ease;
+      border-radius: 10px 0 0 10px;
+    }
+    #progressValue {
+      text-align: right;
+      font-size: 14px;
+      color: white;
+      margin-top: 5px;
+    }
+    .start-button {
+      display: block;
+      margin: 20px auto;
+      padding: 15px 30px;
+      font-size: 20px;
+      background: white;
+      color: black;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    .event-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ccc;
+      color: black;
+      padding: 20px;
+      flex-grow: 1;
+    }
+    .event-button {
+      padding: 15px;
+      background: white;
+      color: black;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      border-radius: 5px;
+    }
+    .event-box {
+      background: #ccc;
+      color: black;
+      padding: 15px;
+      font-size: 20px;
+      line-height: 2;
+      text-align: center;
+    }
+    .right-sidebar {
+      width: 180px;
+      background: #333;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .sidebar-button {
+      flex: 1;
+      padding: 20px;
+      background: #444;
+      color: white;
+      border: none;
+      text-align: center;
+      cursor: pointer;
+      font-size: 18px;
+      border-bottom: 1px solid #555;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .sidebar-button:hover { background: #555; }
+    a { text-decoration: none; }
+    .test-condition {
+      text-align: center;
+      padding-top: 10px;
+      font-weight: bold;
+      font-size: 18px;
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>Total Length</div>
+      <div>Total-L</div>
+      <div>Avg.L</div>
+      <div>Total Events</div>
+      <div class="bottom-row" id="totalLength">----</div>
+      <div class="bottom-row" id="totalL">----</div>
+      <div class="bottom-row" id="avgL">----</div>
+      <div class="bottom-row" id="totalEvents">Pass: --  Fail: --</div>
+    </div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-bar-fill"></div>
+    </div>
+    <div id="progressValue">0 km</div>
+
+    <a href="#"><button class="start-button">Start</button></a>
+
+    <div class="event-section">
+      <button class="event-button">Last Event</button>
+      <div class="event-box">
+        <p>Loss: <span id="loss">----</span></p>
+        <p>Avg-Loss: <span id="avgLoss">----</span></p>
+        <p>Total Loss: <span id="totalLoss">----</span></p>
+      </div>
+      <button class="event-button">Next Event</button>
+    </div>
+
+    <div class="test-condition">Test Condition:</div>
+  </div>
+
+  <div class="right-sidebar">
+    <a href="event-map-pass.html" class="sidebar-button">Test</a>
+    <button class="sidebar-button" onclick="window.location.href='setindex.html'">Settings</button>
+    <button class="sidebar-button">Event Map</button>
+    <button class="sidebar-button" onclick="window.location.href='filemanage.html'">Files</button>
+    <button class="sidebar-button">Save</button>
+    <button class="sidebar-button">Fast Save</button>
+  </div>
+</body>
+</html>
